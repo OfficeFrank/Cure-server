@@ -5,7 +5,6 @@ const {
   GatewayIntentBits,
   PermissionsBitField,
   ChannelType,
-  EmbedBuilder,
   ContainerBuilder,
   TextDisplayBuilder,
   SeparatorBuilder,
