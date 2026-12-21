@@ -6,6 +6,13 @@ const {
   PermissionsBitField,
   ChannelType,
   EmbedBuilder,
+  ContainerBuilder,
+  TextDisplayBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
+  MessageFlags,
   ActionRowBuilder,
   StringSelectMenuBuilder,
   ButtonBuilder,
@@ -59,74 +66,61 @@ async function registerCommands() {
 }
 
 function buildPanel() {
-  const embed = new EmbedBuilder()
-    .setColor(0x8A4FFF)
-    .setTitle("Cure server")
-    .setDescription(
-      [
-        "مرحباً بك في **Cure server**!",
-        "يسعدنا وجودك معنا. استخدم القائمة والأزرار بالأسفل للوصول إلى خدمات السيرفر.",
-        "",
-        "🏠 **مركز المجتمع**",
-        "اختر القسم المناسب أو استخدم أحد الاختصارات.",
-      ].join("\n")
-    )
-    .addFields(
-      { name: "🎫 الدعم الفني", value: "افتح تذكرة للتواصل مع فريق الإدارة.", inline: true },
-      { name: "📜 القوانين", value: "اطّلع على إرشادات المجتمع.", inline: true }
-    )
-    .setFooter({ text: "Cure server • Community panel" })
-    .setTimestamp();
-
-  if (config.bannerUrl) embed.setImage(config.bannerUrl);
-
   const menu = new StringSelectMenuBuilder()
     .setCustomId("cure:menu")
     .setPlaceholder("اختر القسم الذي تريد الاطلاع عليه")
     .addOptions(
-      {
-        label: "عن السيرفر",
-        description: "نبذة عن مجتمع Cure server",
-        value: "about",
-        emoji: "🏠",
-      },
-      {
-        label: "القوانين",
-        description: "قوانين وإرشادات المجتمع",
-        value: "rules",
-        emoji: "📜",
-      },
-      {
-        label: "الدعم الفني",
-        description: "كيفية التواصل مع الإدارة",
-        value: "support",
-        emoji: "🛠️",
-      },
-      {
-        label: "الحسابات والروابط",
-        description: "روابط حسابات المجتمع",
-        value: "accounts",
-        emoji: "🔗",
-      }
+      { label: "عن السيرفر", description: "نبذة عن مجتمع Cure server", value: "about", emoji: "🏠" },
+      { label: "القوانين", description: "قوانين وإرشادات المجتمع", value: "rules", emoji: "📜" },
+      { label: "الدعم الفني", description: "كيفية التواصل مع الإدارة", value: "support", emoji: "🛠️" },
+      { label: "الحسابات والروابط", description: "روابط حسابات المجتمع", value: "accounts", emoji: "🔗" }
     );
 
   const menuRow = new ActionRowBuilder().addComponents(menu);
-
   const ticketButton = new ButtonBuilder()
     .setCustomId("cure:ticket")
     .setLabel("فتح تذكرة")
     .setEmoji("🎫")
     .setStyle(ButtonStyle.Success);
-
   const roleButton = new ButtonBuilder()
     .setCustomId("cure:role")
     .setLabel("استلام رتبة العضو")
     .setEmoji("👤")
     .setStyle(ButtonStyle.Secondary);
-
   const actionRow = new ActionRowBuilder().addComponents(ticketButton, roleButton);
 
-  const rows = [menuRow, actionRow];
+  const container = new ContainerBuilder()
+    .setAccentColor(0x8A4FFF)
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        "# 🏠 Cure server\nمرحباً بك في مجتمع **Cure server**!\nيسعدنا وجودك معنا. استخدم القائمة والأزرار داخل اللوحة للوصول إلى خدمات السيرفر."
+      )
+    );
+
+  if (config.bannerUrl) {
+    container.addMediaGalleryComponents(
+      new MediaGalleryBuilder().addItems(
+        new MediaGalleryItemBuilder()
+          .setURL(config.bannerUrl)
+          .setDescription("Cure server banner")
+      )
+    );
+  }
+
+  container
+    .addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)
+    )
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        "### 🎫 الدعم الفني\nافتح تذكرة للتواصل مع فريق الإدارة.\n\n### 📜 قوانين المجتمع\nاطّلع على إرشادات المجتمع والتزم باحترام جميع الأعضاء."
+      )
+    )
+    .addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)
+    )
+    .addActionRowComponents(menuRow)
+    .addActionRowComponents(actionRow);
 
   if (config.accountsUrl) {
     const linkButton = new ButtonBuilder()
@@ -134,11 +128,18 @@ function buildPanel() {
       .setEmoji("🔗")
       .setStyle(ButtonStyle.Link)
       .setURL(config.accountsUrl);
-
-    rows.push(new ActionRowBuilder().addComponents(linkButton));
+    container.addActionRowComponents(new ActionRowBuilder().addComponents(linkButton));
   }
 
-  return { embeds: [embed], components: rows };
+  container
+    .addSeparatorComponents(
+      new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small)
+    )
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent("-# Cure server • Community panel")
+    );
+
+  return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 
 async function createTicket(interaction) {
@@ -212,18 +213,25 @@ async function createTicket(interaction) {
 
   const row = new ActionRowBuilder().addComponents(closeButton);
 
-  const ticketEmbed = new EmbedBuilder()
-    .setColor(0x8A4FFF)
-    .setTitle("🎫 تذكرة دعم جديدة")
-    .setDescription(
-      `أهلاً ${interaction.user}!\nاكتب تفاصيل طلبك هنا وسيساعدك فريق الإدارة قريباً.`
+  const ticketContainer = new ContainerBuilder()
+    .setAccentColor(0x8A4FFF)
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        `# 🎫 تذكرة دعم جديدة\nأهلاً ${interaction.user}!\nاكتب تفاصيل طلبك هنا وسيساعدك فريق الإدارة قريباً.${config.staffRoleId ? `\\n\\n<@&${config.staffRoleId}>` : ""}`
+      )
     )
-    .setFooter({ text: "Cure server support" });
+    .addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)
+    )
+    .addActionRowComponents(row)
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent("-# Cure server support")
+    );
 
   await channel.send({
-    content: config.staffRoleId ? `<@&${config.staffRoleId}>` : undefined,
-    embeds: [ticketEmbed],
-    components: [row],
+    components: [ticketContainer],
+    flags: MessageFlags.IsComponentsV2,
+    allowedMentions: { roles: config.staffRoleId ? [config.staffRoleId] : [] },
   });
 
   return interaction.reply({
