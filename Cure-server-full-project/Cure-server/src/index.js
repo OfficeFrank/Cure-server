@@ -27,6 +27,7 @@ const config = {
   clientId: process.env.CLIENT_ID,
   guildId: process.env.GUILD_ID,
   bannerUrl: process.env.BANNER_URL || "",
+  panelChannelId: process.env.PANEL_CHANNEL_ID || "",
   accountsUrl: process.env.ACCOUNTS_URL || "",
   memberRoleId: process.env.MEMBER_ROLE_ID || "",
   ticketCategoryId: process.env.TICKET_CATEGORY_ID || "",
@@ -139,6 +140,34 @@ function buildPanel() {
     );
 
   return { components: [container], flags: MessageFlags.IsComponentsV2 };
+}
+
+
+function hasPanelComponent(components = []) {
+  return components.some((component) =>
+    component.customId === "cure:menu" ||
+    component.custom_id === "cure:menu" ||
+    hasPanelComponent(component.components || [])
+  );
+}
+
+async function upsertPanel(channel) {
+  const messages = await channel.messages.fetch({ limit: 100 });
+  const existing = messages.find((message) =>
+    message.author.id === client.user.id &&
+    message.flags.has(MessageFlags.IsComponentsV2) &&
+    hasPanelComponent(message.components)
+  );
+
+  if (existing) {
+    await existing.edit(buildPanel());
+    console.log(`تم تحديث لوحة Cure server الثابتة في #${channel.name}.`);
+    return existing;
+  }
+
+  const created = await channel.send(buildPanel());
+  console.log(`تم إنشاء لوحة Cure server الثابتة في #${channel.name}.`);
+  return created;
 }
 
 async function createTicket(interaction) {
@@ -286,7 +315,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
             ephemeral: true,
           });
         }
-        return interaction.reply(buildPanel());
+        const panelMessage = await upsertPanel(interaction.channel);
+        return interaction.reply({
+          content: `تم تحديث اللوحة الثابتة: ${panelMessage.url}`,
+          ephemeral: true,
+        });
       }
 
       if (interaction.commandName === "setup") {
