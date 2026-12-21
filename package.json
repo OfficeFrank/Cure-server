@@ -1,0 +1,17 @@
+{
+  "name": "cure-server-discord-bot",
+  "version": "1.0.1",
+  "description": "Cure server Discord community bot",
+  "main": "Cure-server-full-project/Cure-server/src/index.js",
+  "scripts": {
+    "start": "node Cure-server-full-project/Cure-server/src/index.js",
+    "check": "node --check Cure-server-full-project/Cure-server/src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "discord.js": "^14.19.3",
+    "dotenv": "^16.4.7"
+  }
+}
